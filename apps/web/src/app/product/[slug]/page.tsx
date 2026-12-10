@@ -10,8 +10,15 @@ interface Props {
 }
 
 export async function generateStaticParams() {
-  const products = await db.product.findMany({ select: { slug: true }, where: { isPublished: true } })
-  return products.map((p) => ({ slug: p.slug }))
+  // The database may be unreachable during the build. If so, skip pre-rendering
+  // and let product pages render on demand (then cache via `revalidate`).
+  try {
+    const products = await db.product.findMany({ select: { slug: true }, where: { isPublished: true } })
+    return products.map((p) => ({ slug: p.slug }))
+  } catch (error) {
+    console.warn('Could not fetch product slugs at build time; pages will render on demand.', error)
+    return []
+  }
 }
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
